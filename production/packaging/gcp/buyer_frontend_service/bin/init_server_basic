@@ -26,6 +26,22 @@ sleep 2
 
 #########################################################################
 #                                                                       #
+#                             Mesh Startup                              #
+#                                                                       #
+#########################################################################
+# The following requires a GCP Metadata Server and a service account
+# that is allowed to read instance metadata. This generates the Traffic
+# Director xDS bootstrap so the BFE can resolve xds:///bidding.
+
+export MESH_NAME=$(wget -qO- --header "Metadata-Flavor: Google" "http://metadata.google.internal/computeMetadata/v1/instance/attributes/mesh-name")
+export GRPC_XDS_BOOTSTRAP=/run/td-grpc-bootstrap.json
+echo export GRPC_XDS_BOOTSTRAP=$GRPC_XDS_BOOTSTRAP | tee /etc/profile.d/grpc-xds-bootstrap.sh
+wget https://storage.googleapis.com/traffic-director/td-grpc-bootstrap-0.14.0.tar.gz
+cat td-grpc-bootstrap-0.14.0.tar.gz | tar -xz
+./td-grpc-bootstrap-0.14.0/td-grpc-bootstrap --config-mesh-experimental $MESH_NAME | tee $GRPC_XDS_BOOTSTRAP
+
+#########################################################################
+#                                                                       #
 #                             BFE Startup                               #
 #                                                                       #
 #########################################################################
